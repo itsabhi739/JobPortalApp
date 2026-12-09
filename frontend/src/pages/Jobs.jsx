@@ -10,9 +10,13 @@ import { AuthContext } from "../context/AuthContext.jsx";
 import { useSearchParams } from "react-router-dom";
 import Loader from "../components/Loader";
 import Seo from "../components/Seo";
+import Pagination from "../components/Pagination";
+
+const JOBS_PER_PAGE = 6;
 
 const Jobs = () => {
   //calling hooks
+  const [pagination, setPagination] = useState({ filterKey: "", page: 1 });
   const [selectedJobType, setSelectedJobType] = useState("All");
   const [selectedExperience, setSelectedExperience] = useState("All");
   const [selectedLocation, setSelectedLocation] = useState("");
@@ -53,6 +57,16 @@ const Jobs = () => {
 
   //custom data
   const companyId = searchParams.get("company");
+  const filterKey = JSON.stringify([
+    selectedJobType,
+    selectedExperience,
+    selectedLocation,
+    showMyJobs,
+    keyword,
+    location,
+    companyId,
+  ]);
+  const currentPage = pagination.filterKey === filterKey ? pagination.page : 1;
   const jobTypes = ["All", ...new Set(jobs.map((job) => job.jobType))];
   const appliedJobIds = new Set(
     myApplications.map((application) => (application.job?._id || application.job)?.toString())
@@ -87,6 +101,12 @@ const Jobs = () => {
 
     return jobTypeMatch && locationMatch && experienceMatch && ownerMatch && companyMatch;
   });
+  const totalPages = Math.ceil(filteredJobs.length / JOBS_PER_PAGE);
+  const visibleJobs = filteredJobs.slice(
+    (currentPage - 1) * JOBS_PER_PAGE,
+    currentPage * JOBS_PER_PAGE,
+  );
+
   const handleApply = async (job) => {
     if (!userData) {
       navigate("/login");
@@ -256,7 +276,7 @@ const Jobs = () => {
             </div>
 
             <div className="space-y-6">
-              {isLoading ? <Loader /> : filteredJobs.map((job) => {
+              {isLoading ? <Loader /> : visibleJobs.map((job) => {
                 const isOwner =userData?.userId.toString() === (job?.createdBy?.toString())
                 const isActive = job.status === "Active";
                 return(
@@ -325,6 +345,14 @@ const Jobs = () => {
               })}
 
             </div>
+            {!isLoading && (
+              <Pagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                onPageChange={(page) => setPagination({ filterKey, page })}
+                variant="ring"
+              />
+            )}
 
           </div>
 

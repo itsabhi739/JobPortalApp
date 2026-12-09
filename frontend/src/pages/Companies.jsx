@@ -8,10 +8,12 @@ import { JobsContext } from "../context/JobsContext";
 import { Link, useNavigate } from "react-router-dom";
 import Loader from "../components/Loader";
 import Seo from "../components/Seo";
+import Pagination from "../components/Pagination";
 
+const COMPANIES_PER_PAGE = 9;
 
 const Companies = () => {
-  
+  const [pagination, setPagination] = useState({ search: "", page: 1 });
   const { backendURL } = useContext(AuthContext);
   const {fetchCompanies,companies,setCompanies,search,setSearch,isLoading: companiesLoading} = useContext(CompanyContext);
   const {fetchJobs, jobs, isLoading: jobsLoading} = useContext(JobsContext)
@@ -27,6 +29,12 @@ const Companies = () => {
 
   const activeJobs = jobs.filter((job) => job.status === "Active");
   const hiringLocations = new Set(activeJobs.map((job) => job.location).filter(Boolean)).size;
+  const currentPage = pagination.search === search ? pagination.page : 1;
+  const totalPages = Math.ceil(companies.length / COMPANIES_PER_PAGE);
+  const visibleCompanies = companies.slice(
+    (currentPage - 1) * COMPANIES_PER_PAGE,
+    currentPage * COMPANIES_PER_PAGE,
+  );
 
   const getCompanyJobCount = (companyId) => jobs.filter((job) => {
     const jobCompanyId = job.company?._id || job.company;
@@ -38,6 +46,7 @@ const Companies = () => {
   const handleChange = (e)=>{
     const {name, value} = e.target;
     if(name === "search"){
+      setPagination({ search: value, page: 1 });
       setSearch(value)
     }
   }
@@ -105,7 +114,7 @@ const Companies = () => {
           </div>
 
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {companiesLoading || jobsLoading ? <Loader className="col-span-full py-8" /> : companies.map((company, index) => (
+            {companiesLoading || jobsLoading ? <Loader className="col-span-full py-8" /> : visibleCompanies.map((company, index) => (
               <div key={index} className="w-80 bg-white rounded-xl shadow-md overflow-hidden hover:shadow-lg transition-all">
                 {/* Banner */}
                 <div className="relative h-32">
@@ -175,6 +184,14 @@ const Companies = () => {
               </div>
             ))}
           </div>
+          {!companiesLoading && (
+            <Pagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              onPageChange={(page) => setPagination({ search, page })}
+              variant="ring"
+            />
+          )}
         </section>
 
         {/* CTA */}
