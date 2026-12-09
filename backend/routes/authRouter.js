@@ -1,7 +1,7 @@
 import express from 'express'
 import { register,login, logout, verifyEmail, verifyEmailOTP,ResetPassword,SendResetPasswordOTP } from '../controllers/AuthController.js'
 import { userAuth, authWithoutVerification } from '../middlewares/userAuth.js';
-import { validateLoginSchema, validateRegisterSchema } from '../middlewares/validateRequest.js';
+import { validateLoginSchema, validateRegisterSchema, validateResetPasswordSchema } from '../middlewares/validateRequest.js';
 
 const authRouter = express.Router();
 
@@ -25,6 +25,6 @@ authRouter.post('/verify-account',authWithoutVerification,verifyEmail)
 authRouter.post('/send-reset-otp',SendResetPasswordOTP)
 // http://localhost:5001/api/auth/send-reset-otp
 
-authRouter.post('/reset-password',ResetPassword)
+authRouter.post('/reset-password',validateResetPasswordSchema,ResetPassword)
 // http://localhost:5001/api/auth/reset-password
 export default authRouter;

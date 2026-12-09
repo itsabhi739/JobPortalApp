@@ -4,6 +4,8 @@ import { AuthContext } from "../context/AuthContext";
 import axios from "axios";
 import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
+import PasswordStrength from "../components/PasswordStrength";
+import { isPasswordStrong } from "../utils/passwordStrength";
 
 const ResetPassword = () => {
   const [email, setEmail] = useState("");
@@ -36,6 +38,10 @@ const ResetPassword = () => {
 
      const handleChangePassword = async(e)=>{
         e.preventDefault()
+         if(!isPasswordStrong(newpassword)){
+             toast.error("Password must be at least 8 characters and include uppercase, lowercase, number, and special character")
+             return
+         }
         if(newpassword !== newconfirmpassword){
             toast.error("Password and Confirm Password dont match")
             return
@@ -45,7 +51,7 @@ const ResetPassword = () => {
             data.success?toast.success(data.message):toast.error(data.message)
             data.success && navigate("/login")
         }catch(e){
-            toast.error(e.message)
+            toast.error(e.response?.data?.message || e.message || "Password reset failed")
         }
     }
     
@@ -201,7 +207,10 @@ const ResetPassword = () => {
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="New Password"
                 className={inputClass}
+                minLength={8}
+                required
               />
+              <PasswordStrength password={newpassword} />
             </div>
 
              <div>
@@ -213,12 +222,13 @@ const ResetPassword = () => {
                 onChange={(e) => setNewConfirmPassword(e.target.value)}
                 placeholder="New Confirm Password"
                 className={inputClass}
+                required
               />
             </div>
 
             <button
               type="submit"
-              disabled={newpassword !== newconfirmpassword}
+              disabled={!isPasswordStrong(newpassword) || newpassword !== newconfirmpassword}
               className="w-full bg-black text-white py-3 rounded-lg hover:bg-gray-800 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Submit

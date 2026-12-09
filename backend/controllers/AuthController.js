@@ -327,7 +327,6 @@ export const SendResetPasswordOTP = async(req,res)=>{
 
 export const ResetPassword = async (req,res)=>{
     const {email,otp,newPassword} = req.body;
-    console.log(email,otp,newPassword)
     if(!otp || !email ||!newPassword){
         return res.status(400).json({
             success:false,
@@ -356,6 +355,14 @@ export const ResetPassword = async (req,res)=>{
             message:"Expired OTP"
         })
     }
+    const isSamePassword = await bcrypt.compare(newPassword,user.password);
+    if(isSamePassword){
+        return res.status(400).json({
+            success:false,
+            message:"New password and previous password are the same"
+        })
+    }
+
     const hashedPassword = await bcrypt.hash(newPassword,10)
 
     user.password = hashedPassword;

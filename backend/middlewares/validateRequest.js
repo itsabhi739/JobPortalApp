@@ -102,6 +102,12 @@ export const validateRegisterSchema = validateBody(Joi.object({
     }),
 }));
 
+export const validateResetPasswordSchema = validateBody(Joi.object({
+    email: Joi.string().trim().email().required(),
+    otp: Joi.string().trim().min(1).required(),
+    newPassword: passwordSchema,
+}));
+
 export const validateLoginSchema = validateBody(Joi.object({
     email: Joi.string().trim().email().required(),
     password: Joi.string().required(),
