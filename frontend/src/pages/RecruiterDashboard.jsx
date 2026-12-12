@@ -99,14 +99,14 @@ const RecruiterDashboard = () => {
   };
 
   return (
-    <div className="flex min-h-screen bg-slate-50">
+    <div className="flex min-h-screen flex-col bg-slate-50 lg:flex-row">
       <Sidebar user={userData} companyLocation={userCompany?.location} companyId={recruiterCompanyId} />
-      <div className="flex-1 bg-[#F8FAFC] min-h-screen p-4 lg:p-6">
+      <div className="min-w-0 flex-1 bg-[#F8FAFC] min-h-screen p-3 sm:p-4 lg:p-6">
         <div className="space-y-4 lg:space-y-5">
           <Welcome user={userData} jobs={userJobs} applications={applications} />
           <StatCards userJobs={userJobs} applications={applications} />
 
-          <div className="grid gap-4 xl:grid-cols-3">
+          <div className="grid min-w-0 gap-4 md:grid-cols-2 xl:grid-cols-3">
             <ApplicationsChart applications={applications} />
             <JobsChart jobs={userJobs} />
             <TopApplicants applications={applications} />

@@ -20,7 +20,7 @@ const Welcome = ({user, jobs = [], applications = [], isStudent = false}) => {
             {isStudent ? "Student Dashboard" : "Recruiter Dashboard"}
           </p>
 
-          <h1 className="text-3xl font-bold mt-2">
+          <h1 className="text-2xl sm:text-3xl font-bold mt-2">
             Welcome Back {user?.username}
           </h1>
 
