@@ -39,10 +39,17 @@ const Jobs = () => {
 
   const { getUserData, userData,isStudent,isLoggedIn } = useContext(AuthContext);
   const [searchParams] = useSearchParams();
+  const [keywordInput, setKeywordInput] = useState(searchParams.get("keyword") ?? keyword);
+  const [locationInput, setLocationInput] = useState(searchParams.get("location") ?? location);
+
   useEffect(() => {
     const urlKeyword = searchParams.get("keyword");
-    if (urlKeyword) setKeyword(urlKeyword);
-  }, [searchParams]);useEffect(() => {
+    const urlLocation = searchParams.get("location");
+    if (urlKeyword !== null) setKeyword(urlKeyword);
+    if (urlLocation !== null) setLocation(urlLocation);
+  }, [searchParams, setKeyword, setLocation]);
+
+  useEffect(() => {
     const timer = setTimeout(()=>{
       fetchJobs();
       if(isLoggedIn && isStudent) {
@@ -135,6 +142,13 @@ const Jobs = () => {
     }
   };
 
+  const handleSearchSubmit = (e) => {
+    e.preventDefault();
+    setKeyword(keywordInput.trim());
+    setLocation(locationInput.trim());
+    setPagination({ filterKey: "", page: 1 });
+  };
+
   return (
     // <div className="mt-32">
     <main className="bg-[#F8FAFC] min-h-screen">
@@ -159,12 +173,13 @@ const Jobs = () => {
           </p>
 
           {/* Search */}
-          <div className="bg-white rounded-2xl p-4 mt-8 flex flex-col md:flex-row gap-4">
+          <form onSubmit={handleSearchSubmit} className="bg-white rounded-2xl p-4 mt-8 flex flex-col md:flex-row gap-4">
             <input
               name="keyword"
               type="text"
               placeholder="Job title, keyword..."
-              onChange={(e) => setKeyword(e.target.value)}
+              value={keywordInput}
+              onChange={(e) => setKeywordInput(e.target.value)}
               className="flex-1 border border-gray-200 rounded-xl outline-none text-black px-4 py-4 focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
             />
 
@@ -172,16 +187,17 @@ const Jobs = () => {
               type="text"
               placeholder="Location"
               name="location"
-              onChange={(e)=>setLocation(e.target.value)}
+              value={locationInput}
+              onChange={(e)=>setLocationInput(e.target.value)}
               className="flex-1 border border-gray-200 rounded-xl outline-none text-black px-4 py-4 focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
             />
 
-            <button className="bg-[#F4BC19] text-black px-8 py-3 rounded-xl font-semibold flex items-center gap-2 justify-center">
+            <button type="submit" className="bg-[#F4BC19] text-black px-8 py-3 rounded-xl font-semibold flex items-center gap-2 justify-center">
               <Search size={18} />
               Search
             </button>
 
-          </div>
+          </form>
         </div>
       </section>
 

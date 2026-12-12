@@ -1,21 +1,20 @@
 import { Search, MapPin, Briefcase } from "lucide-react";
-import { Globe, Users, ArrowRight } from "lucide-react";
+import { Globe, Users } from "lucide-react";
 import { useContext, useEffect, useState } from "react";
-import { AuthContext } from "../context/AuthContext";
-import axios from "axios";
 import { CompanyContext } from "../context/CompanyContext";
 import { JobsContext } from "../context/JobsContext";
 import { Link, useNavigate } from "react-router-dom";
 import Loader from "../components/Loader";
 import Seo from "../components/Seo";
 import Pagination from "../components/Pagination";
+import fallbackCompanyImage from "../assets/logo.png";
 
 const COMPANIES_PER_PAGE = 9;
 
 const Companies = () => {
   const [pagination, setPagination] = useState({ search: "", page: 1 });
-  const { backendURL } = useContext(AuthContext);
-  const {fetchCompanies,companies,setCompanies,search,setSearch,isLoading: companiesLoading} = useContext(CompanyContext);
+  const {fetchCompanies,companies,search,setSearch,isLoading: companiesLoading} = useContext(CompanyContext);
+  const [searchInput, setSearchInput] = useState(search);
   const {fetchJobs, jobs, isLoading: jobsLoading} = useContext(JobsContext)
   const navigate = useNavigate();
 
@@ -43,11 +42,20 @@ const Companies = () => {
 
 
 
-  const handleChange = (e)=>{
-    const {name, value} = e.target;
-    if(name === "search"){
-      setPagination({ search: value, page: 1 });
-      setSearch(value)
+  const handleChange = (e) => {
+    setSearchInput(e.target.value);
+  }
+
+  const handleSearchSubmit = (e) => {
+    e.preventDefault();
+    const query = searchInput.trim();
+    setPagination({ search: query, page: 1 });
+    setSearch(query);
+  }
+
+  const handleImageError = (event) => {
+    if (event.currentTarget.src !== fallbackCompanyImage) {
+      event.currentTarget.src = fallbackCompanyImage;
     }
   }
 
@@ -67,21 +75,21 @@ const Companies = () => {
               Discover companies actively hiring students and freshers.
             </p>
 
-            <div className="bg-white rounded-2xl p-4 mt-8 flex gap-4">
+            <form onSubmit={handleSearchSubmit} className="bg-white rounded-2xl p-4 mt-8 flex gap-4">
               <input
                 type="text"
                 name='search'
                 placeholder="Search company..."
                 className="flex-1 border border-gray-200 rounded-xl outline-none text-black px-4 py-4 focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
-                value={search}
+                value={searchInput}
                 onChange={handleChange}
               />
 
-              <button className="bg-[#F4BC19] text-black px-6 py-3 rounded-xl flex items-center gap-2 font-semibold" >
+              <button type="submit" className="bg-[#F4BC19] text-black px-6 py-3 rounded-xl flex items-center gap-2 font-semibold">
                 <Search size={18} />
                 Search
               </button>
-            </div>
+            </form>
           </div>
         </section>
 
@@ -119,11 +127,12 @@ const Companies = () => {
                 {/* Banner */}
                 <div className="relative h-32">
                   <img
-                    src={company.logo}
-                    alt={`${company.name} banner`}
+                    src={company.coverImage || fallbackCompanyImage}
+                    alt={`${company.name} cover`}
                     loading="lazy"
                     decoding="async"
                     className="w-full h-full object-cover"
+                    onError={handleImageError}
                   />
 
                   <div className="absolute inset-0 bg-black/25" />
@@ -132,13 +141,12 @@ const Companies = () => {
                   <div className="absolute -bottom-8 left-4">
                     <div className="w-16 h-16 bg-white rounded-xl p-2 shadow-md">
                       <img
-                        src={
-                          "https://imgs.search.brave.com/R4Wo-7mW5H1hTMdFXxmzgJS6ZSl5vMgYv-510tJ-GOk/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly9pLmxv/Z29zLWRvd25sb2Fk/LmNvbS8xMTM5NzEv/Mjk1ODUtczEyODAt/NmQzMmNlMjM5YzAz/Mjg3NWFkYWU4NTk0/ZGQ3MjUxYzEucG5n/L1RhdGFfQ29uc3Vs/dGFuY3lfU2Vydmlj/ZXNfTG9nb18yMDIw/X2Z1bGxfc3RhY2tl/ZC1zMTI4MC5wbmc"
-                        }
+                        src={company.logo || fallbackCompanyImage}
                         alt={`${company.name} logo`}
                         loading="lazy"
                         decoding="async"
                         className="w-full h-full object-contain"
+                        onError={handleImageError}
                       />
                     </div>
                   </div>
@@ -203,7 +211,11 @@ const Companies = () => {
               Join our placement network and hire top students.
             </p>
 
-            <button className="bg-[#F4BC19] text-black px-8 py-4 rounded-xl font-semibold mt-8">
+            <button
+              type="button"
+              onClick={() => navigate("/register-company")}
+              className="bg-[#F4BC19] text-black px-8 py-4 rounded-xl font-semibold mt-8"
+            >
               Register as Recruiter
             </button>
           </div>
