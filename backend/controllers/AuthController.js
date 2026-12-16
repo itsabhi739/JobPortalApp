@@ -33,7 +33,12 @@ export const register = async (req, res) => {
     }
     try{
         const existingUser = await User.findOne({ $or: [{ email }, { phonenumber }] });
-        if(existingUser){
+        // An earlier attempt that never finished email verification can be resumed
+        // (same email only); anything else is a real duplicate.
+        const pendingUser = existingUser && !existingUser.isVerified && existingUser.email === email
+            ? existingUser
+            : null;
+        if(existingUser && !pendingUser){
             return res.status(400).json({
                 success:false,
                 message:"User already exists!!"
@@ -72,20 +77,19 @@ export const register = async (req, res) => {
         const otp = String(Math.floor(100000+Math.random()*900000));
 
         //creating a new user with OTP
-        const newUser = new User({
-            username,
-            email,
-            password:hashedPassword,
-            phonenumber,
-            role,
-            profile:{
-                company: recruiterCompany?._id || null,
-                designation: designation || "",
-                location: location || ""
-            },
-            verifyOtp: otp,
-            verifyOtpExpireAt: Date.now() + (24*60*60*1000)
-        });
+        const newUser = pendingUser || new User({ email });
+        newUser.username = username;
+        newUser.password = hashedPassword;
+        newUser.phonenumber = phonenumber;
+        newUser.role = role;
+        newUser.profile = {
+            ...(pendingUser?.profile?.toObject?.() || {}),
+            company: recruiterCompany?._id || null,
+            designation: designation || "",
+            location: location || ""
+        };
+        newUser.verifyOtp = otp;
+        newUser.verifyOtpExpireAt = Date.now() + (24*60*60*1000);
         await newUser.save();
 
         if (recruiterCompany) {
@@ -106,8 +110,6 @@ export const register = async (req, res) => {
         const jwtToken = jwt.sign({id:newUser._id},process.env.SECRET_KEY,{expiresIn:'1hr'})
         //giving response as saving in cookie
         res.cookie('token',jwtToken, getTokenCookieOptions())
-
-        sendRegisterSuccessMail(email);
 
         res.status(201).json({
             success:true,
@@ -150,9 +152,23 @@ export const login = async(req,res)=>{
 
         // Check if user email is verified
         if(!user.isVerified){
+            // Give the user a short-lived token so the verify-email page can work,
+            // and make sure a fresh OTP is mailed.
+            const otp = String(Math.floor(100000+Math.random()*900000));
+            user.verifyOtp = otp;
+            user.verifyOtpExpireAt = Date.now() + (24*60*60*1000);
+            await user.save();
+            try {
+                await sendVerificationOTPMail(user.email, otp);
+            } catch (emailError) {
+                console.error("Failed to send verification email:", emailError);
+            }
+            const tempToken = jwt.sign({id:user._id},process.env.SECRET_KEY,{expiresIn:'1hr'})
+            res.cookie('token',tempToken, getTokenCookieOptions())
             return res.status(403).json({
                 success:false,
-                message:"Please verify your email first"
+                requiresVerification:true,
+                message:"Please verify your email first. We've sent a new OTP."
             })
         }
 
@@ -286,6 +302,8 @@ export const verifyEmail = async(req,res)=>{
         user.verifyOtp='';
         user.verifyOtpExpireAt=0;
         await user.save();
+        // Welcome mail only after verification; never let it break the response.
+        sendRegisterSuccessMail(user.email).catch((err)=>console.error("Failed to send welcome email:", err.message));
         return res.status(200).json({
             success:true,
             message:"Account Verified successfully"

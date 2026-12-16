@@ -5,8 +5,13 @@ import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 
+const RESEND_SECONDS = 60;
+
 const EmailVerify = () => {
   const [otp, setOtp] = useState("");
+  const [isVerifying, setIsVerifying] = useState(false);
+  const [isResending, setIsResending] = useState(false);
+  const [cooldown, setCooldown] = useState(RESEND_SECONDS);
   const { backendURL, getUserData, isLoggedIn, userData, setIsLoggedIn } = useContext(AuthContext);
   const navigate = useNavigate();
 
@@ -18,7 +23,16 @@ const EmailVerify = () => {
     }
   },[isLoggedIn,userData])
 
+  // An OTP was just mailed on register/login, so the resend timer starts now.
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = setTimeout(() => setCooldown((s) => s - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [cooldown]);
+
   const verifyUserEmail = async (otp) => {
+    if (isVerifying) return;
+    setIsVerifying(true);
     try {
       const { data } = await axios.post(`${backendURL}/api/auth/verify-account`,{otp});
       if (data.success) {
@@ -30,18 +44,24 @@ const EmailVerify = () => {
         toast.error(data.message);
       }
     } catch (error) {toast.error(error.response?.data?.message || error.message)}
+    finally { setIsVerifying(false); }
   };
 
   const handleResendOTP = async () => {
+    if (isResending || cooldown > 0) return;
+    setIsResending(true);
     try {
       const { data } = await axios.post(`${backendURL}/api/auth/send-verify-otp`);
       if (data.success) {
         toast.success(data.message || "OTP sent to your email");
+        setCooldown(RESEND_SECONDS);
       } else {
         toast.error(data.message);
       }
     } catch (error) {
       toast.error(error.response?.data?.message || "Failed to resend OTP");
+    } finally {
+      setIsResending(false);
     }
   };
 
@@ -94,19 +114,25 @@ const EmailVerify = () => {
 
           <button
             type="submit"
-            disabled={otp.length !== 6}
-            className="w-full bg-black text-white py-3 rounded-lg hover:bg-gray-800 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            disabled={otp.length !== 6 || isVerifying}
+            className="w-full bg-black text-white py-3 rounded-lg hover:bg-gray-800 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
           >
-            Verify OTP
+            {isVerifying && <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />}
+            {isVerifying ? "Verifying..." : "Verify OTP"}
           </button>
 
           <div className="text-center">
             <button
               type="button"
               onClick={handleResendOTP}
-              className="text-blue-600 hover:underline text-sm"
+              disabled={cooldown > 0 || isResending}
+              className="text-blue-600 hover:underline text-sm disabled:text-gray-400 disabled:no-underline disabled:cursor-not-allowed"
             >
-              Resend OTP
+              {isResending
+                ? "Sending..."
+                : cooldown > 0
+                  ? `Resend OTP in ${cooldown}s`
+                  : "Resend OTP"}
             </button>
           </div>
         </form>

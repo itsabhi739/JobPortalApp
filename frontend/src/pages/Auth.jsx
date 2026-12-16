@@ -22,6 +22,7 @@ const Auth = () => {
   const [companyName, setCompanyName] = useState('')
   const [designation, setDesignation] = useState('')
   const [location, setLocation] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   const {backendURL,setIsLoggedIn,getUserData} = useContext(AuthContext);
   const { isDarkMode, toggleTheme } = useContext(ThemeContext);
@@ -59,6 +60,16 @@ const Auth = () => {
 
   const handleSubmit = async(e)=>{
     e.preventDefault();
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+    try {
+      await submitForm();
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  const submitForm = async()=>{
     if(isSignup){
       if (username.trim().length < 4) {
         toast.error("Username must be at least 4 characters long");
@@ -130,6 +141,11 @@ const Auth = () => {
         }
       } catch (e) {
         const errorMessage = e.response?.data?.message || e.message || "Login failed";
+        if (e.response?.data?.requiresVerification) {
+          toast.info(errorMessage);
+          navigate('/verify-email');
+          return;
+        }
         toast.error(errorMessage);
       }
     }
@@ -350,9 +366,13 @@ const Auth = () => {
 
           <button
             type="submit"
-            className="w-full bg-linear-to-r from-[#6055FF] to-[#4F5AD8] text-white py-2.5 rounded-xl hover:brightness-110 transition-all mt-3 shadow-[0_12px_25px_rgba(47,54,140,0.2)]"
+            disabled={isSubmitting}
+            className="w-full bg-linear-to-r from-[#6055FF] to-[#4F5AD8] text-white py-2.5 rounded-xl hover:brightness-110 transition-all mt-3 shadow-[0_12px_25px_rgba(47,54,140,0.2)] disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
           >
-            {isSignup ? "Create Account" : "Login"}
+            {isSubmitting && <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />}
+            {isSubmitting
+              ? (isSignup ? "Creating account..." : "Logging in...")
+              : (isSignup ? "Create Account" : "Login")}
           </button>
 
           <p className={`text-center mt-2 ${isDarkMode ? "text-slate-300" : "text-gray-600"}`}>
