@@ -4,7 +4,7 @@ A full-stack **MERN Job Portal** that connects job seekers with recruiters. Recr
 
 ## 📸 Demo
 
-> Demo and live deployment coming soon.
+> Demo Link: https://abhijob-portal-app-olive.vercel.app
 
 <!-- Add screenshots here -->
 
@@ -32,12 +32,15 @@ Create a `.env` file and add the required environment variables:
 
 ```env
 PORT=4000
-MONGODB_URI=your_mongodb_connection_string
+MONGODB_CONN=your_mongodb_connection_string
 SECRET_KEY=your_jwt_secret
+SMTP_USER=your_email_address
+SMTP_PASS=your_email_app_password
 ```
 
+SMTP credentials are required for email and OTP delivery.
+
 Start the backend server:
-install nodemon and change the package.json in script add start as nodemon server.js
 ```bash
 npm start
 ```
@@ -49,6 +52,12 @@ Open another terminal and navigate to the frontend directory:
 ```bash
 cd frontend
 npm install
+```
+
+Create a `.env` file in the `frontend` directory:
+
+```env
+VITE_BACKEND_URL=http://localhost:4000
 ```
 
 Start the development server:
@@ -118,6 +127,7 @@ Recruiter
    ├── Register Company
    ├── Create Jobs
    └── Manage Applications
+   └── Candidate Shortlisting
 
 Job Seeker
    │
@@ -125,13 +135,12 @@ Job Seeker
    ├── Browse Jobs
    ├── Search & Filter
    └── Apply for Jobs
+   └── Resume Upload
+   └── Application Status Tracking
 ```
 
 ## 🗺️ Future Improvements
 
-* [ ] Resume Upload
-* [ ] Application Status Tracking
-* [ ] Candidate Shortlisting
 * [ ] Top Applicant Recommendations
 * [ ] Recruiter Analytics
 * [ ] Email Notifications

@@ -32,7 +32,7 @@ const TopApplicants = ({ applications = [] }) => {
         ) : recentApplicants.map((application) => (
           <div
             key={application._id}
-            className="flex items-center justify-between hover:bg-gray-50 p-2 rounded-2xl transition"
+            className="flex items-center justify-between gap-2 hover:bg-gray-50 p-2 rounded-2xl transition"
           >
             <div className="flex items-center gap-3">
               {application.applicant.profile?.profilePhoto ? (

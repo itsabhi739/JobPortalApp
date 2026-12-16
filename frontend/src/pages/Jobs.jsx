@@ -10,9 +10,13 @@ import { AuthContext } from "../context/AuthContext.jsx";
 import { useSearchParams } from "react-router-dom";
 import Loader from "../components/Loader";
 import Seo from "../components/Seo";
+import Pagination from "../components/Pagination";
+
+const JOBS_PER_PAGE = 6;
 
 const Jobs = () => {
   //calling hooks
+  const [pagination, setPagination] = useState({ filterKey: "", page: 1 });
   const [selectedJobType, setSelectedJobType] = useState("All");
   const [selectedExperience, setSelectedExperience] = useState("All");
   const [selectedLocation, setSelectedLocation] = useState("");
@@ -35,10 +39,17 @@ const Jobs = () => {
 
   const { getUserData, userData,isStudent,isLoggedIn } = useContext(AuthContext);
   const [searchParams] = useSearchParams();
+  const [keywordInput, setKeywordInput] = useState(searchParams.get("keyword") ?? keyword);
+  const [locationInput, setLocationInput] = useState(searchParams.get("location") ?? location);
+
   useEffect(() => {
     const urlKeyword = searchParams.get("keyword");
-    if (urlKeyword) setKeyword(urlKeyword);
-  }, [searchParams]);useEffect(() => {
+    const urlLocation = searchParams.get("location");
+    if (urlKeyword !== null) setKeyword(urlKeyword);
+    if (urlLocation !== null) setLocation(urlLocation);
+  }, [searchParams, setKeyword, setLocation]);
+
+  useEffect(() => {
     const timer = setTimeout(()=>{
       fetchJobs();
       if(isLoggedIn && isStudent) {
@@ -53,6 +64,16 @@ const Jobs = () => {
 
   //custom data
   const companyId = searchParams.get("company");
+  const filterKey = JSON.stringify([
+    selectedJobType,
+    selectedExperience,
+    selectedLocation,
+    showMyJobs,
+    keyword,
+    location,
+    companyId,
+  ]);
+  const currentPage = pagination.filterKey === filterKey ? pagination.page : 1;
   const jobTypes = ["All", ...new Set(jobs.map((job) => job.jobType))];
   const appliedJobIds = new Set(
     myApplications.map((application) => (application.job?._id || application.job)?.toString())
@@ -87,6 +108,12 @@ const Jobs = () => {
 
     return jobTypeMatch && locationMatch && experienceMatch && ownerMatch && companyMatch;
   });
+  const totalPages = Math.ceil(filteredJobs.length / JOBS_PER_PAGE);
+  const visibleJobs = filteredJobs.slice(
+    (currentPage - 1) * JOBS_PER_PAGE,
+    currentPage * JOBS_PER_PAGE,
+  );
+
   const handleApply = async (job) => {
     if (!userData) {
       navigate("/login");
@@ -115,6 +142,13 @@ const Jobs = () => {
     }
   };
 
+  const handleSearchSubmit = (e) => {
+    e.preventDefault();
+    setKeyword(keywordInput.trim());
+    setLocation(locationInput.trim());
+    setPagination({ filterKey: "", page: 1 });
+  };
+
   return (
     // <div className="mt-32">
     <main className="bg-[#F8FAFC] min-h-screen">
@@ -139,12 +173,13 @@ const Jobs = () => {
           </p>
 
           {/* Search */}
-          <div className="bg-white rounded-2xl p-4 mt-8 flex flex-col md:flex-row gap-4">
+          <form onSubmit={handleSearchSubmit} className="bg-white rounded-2xl p-4 mt-8 flex flex-col md:flex-row gap-4">
             <input
               name="keyword"
               type="text"
               placeholder="Job title, keyword..."
-              onChange={(e) => setKeyword(e.target.value)}
+              value={keywordInput}
+              onChange={(e) => setKeywordInput(e.target.value)}
               className="flex-1 border border-gray-200 rounded-xl outline-none text-black px-4 py-4 focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
             />
 
@@ -152,16 +187,17 @@ const Jobs = () => {
               type="text"
               placeholder="Location"
               name="location"
-              onChange={(e)=>setLocation(e.target.value)}
+              value={locationInput}
+              onChange={(e)=>setLocationInput(e.target.value)}
               className="flex-1 border border-gray-200 rounded-xl outline-none text-black px-4 py-4 focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
             />
 
-            <button className="bg-[#F4BC19] text-black px-8 py-3 rounded-xl font-semibold flex items-center gap-2 justify-center">
+            <button type="submit" className="bg-[#F4BC19] text-black px-8 py-3 rounded-xl font-semibold flex items-center gap-2 justify-center">
               <Search size={18} />
               Search
             </button>
 
-          </div>
+          </form>
         </div>
       </section>
 
@@ -256,7 +292,7 @@ const Jobs = () => {
             </div>
 
             <div className="space-y-6">
-              {isLoading ? <Loader /> : filteredJobs.map((job) => {
+              {isLoading ? <Loader /> : visibleJobs.map((job) => {
                 const isOwner =userData?.userId.toString() === (job?.createdBy?.toString())
                 const isActive = job.status === "Active";
                 return(
@@ -325,6 +361,14 @@ const Jobs = () => {
               })}
 
             </div>
+            {!isLoading && (
+              <Pagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                onPageChange={(page) => setPagination({ filterKey, page })}
+                variant="ring"
+              />
+            )}
 
           </div>
 

@@ -7,6 +7,8 @@ import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
 import { Moon, Sun } from "lucide-react";
 import { ThemeContext } from "../context/ThemeContext";
+import PasswordStrength from "../components/PasswordStrength";
+import { isPasswordStrong } from "../utils/passwordStrength";
 const Auth = () => {
 
   const navigate = useNavigate();
@@ -20,6 +22,7 @@ const Auth = () => {
   const [companyName, setCompanyName] = useState('')
   const [designation, setDesignation] = useState('')
   const [location, setLocation] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   const {backendURL,setIsLoggedIn,getUserData} = useContext(AuthContext);
   const { isDarkMode, toggleTheme } = useContext(ThemeContext);
@@ -57,12 +60,22 @@ const Auth = () => {
 
   const handleSubmit = async(e)=>{
     e.preventDefault();
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+    try {
+      await submitForm();
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  const submitForm = async()=>{
     if(isSignup){
       if (username.trim().length < 4) {
         toast.error("Username must be at least 4 characters long");
         return;
       }
-      if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/.test(password)) {
+      if (!isPasswordStrong(password)) {
         toast.error("Password must be at least 8 characters and include uppercase, lowercase, number, and special character");
         return;
       }
@@ -128,6 +141,11 @@ const Auth = () => {
         }
       } catch (e) {
         const errorMessage = e.response?.data?.message || e.message || "Login failed";
+        if (e.response?.data?.requiresVerification) {
+          toast.info(errorMessage);
+          navigate('/verify-email');
+          return;
+        }
         toast.error(errorMessage);
       }
     }
@@ -136,7 +154,7 @@ const Auth = () => {
   return (
     <div className={`min-h-screen flex items-center justify-center px-6 ${isDarkMode ? "bg-[#0B1120]" : "bg-slate-50"}`}>
       <Seo title={isSignup ? "Create an Account" : "Login"} description="Log in or create your AbhiJob account to apply for jobs or hire talent." noindex />
-      <div className={`relative w-full rounded-2xl shadow-[0_18px_50px_rgba(47,54,140,0.15)] p-8 ${isSignup ? 'max-w-2xl' : 'max-w-md'} ${isDarkMode ? "border border-[#273449] bg-[#151E2E]" : "border border-gray-200 bg-white"}`}>
+      <div className={`relative w-full rounded-2xl shadow-[0_18px_50px_rgba(47,54,140,0.15)] ${isSignup ? "p-6" : "p-8"} ${isSignup ? 'max-w-3xl' : 'max-w-md'} ${isDarkMode ? "border border-[#273449] bg-[#151E2E]" : "border border-gray-200 bg-white"}`}>
         <button
           type="button"
           aria-label={isDarkMode ? "Switch to light mode" : "Switch to dark mode"}
@@ -147,7 +165,7 @@ const Auth = () => {
           {isDarkMode ? <Sun size={18} /> : <Moon size={18} />}
         </button>
 
-        <div className="mb-4 text-center">
+        <div className="mb-3 text-center">
           <Link to="/" className="inline-flex items-center gap-3 justify-center">
             <img
               src="/favicon.svg"
@@ -165,14 +183,14 @@ const Auth = () => {
           {isSignup ? "Create Account" : "Login"}
         </h2>
 
-        <p className={`text-center mb-5 ${isDarkMode ? "text-slate-300" : "text-gray-500"}`}>
+        <p className={`text-center mb-4 ${isDarkMode ? "text-slate-300" : "text-gray-500"}`}>
           {isSignup
             ? "Join us and start your journey."
             : "Welcome back! Please login to continue."}
         </p>
 
         <form onSubmit={handleSubmit}>
-          <div className={`${isSignup ? 'grid grid-cols-2 gap-3' : 'space-y-3'}`}>
+          <div className={`${isSignup ? 'grid grid-cols-2 gap-2 md:grid-cols-3' : 'space-y-3'}`}>
 
           {/* Username only for Signup */}
           {isSignup && (
@@ -223,8 +241,6 @@ const Auth = () => {
               value={password}
               onChange={handleChange}
               minLength={isSignup ? 8 : undefined}
-              pattern={isSignup ? "(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z0-9]).{8,}" : undefined}
-              title={isSignup ? "Use at least 8 characters with uppercase, lowercase, a number, and a special character" : undefined}
               required
               placeholder="Enter password"
               className={authInputClass}
@@ -269,7 +285,7 @@ const Auth = () => {
 
           {/* Role Selection only for Signup */}
           {isSignup && (
-            <div className="col-span-2">
+            <div>
               <label className={`block mb-2 ${isDarkMode ? "text-slate-200" : "text-slate-700"}`}>
                 Select Role
               </label>
@@ -297,6 +313,12 @@ const Auth = () => {
                   Recruiter
                 </label>
               </div>
+            </div>
+          )}
+
+          {isSignup && (
+            <div className="col-span-2 md:col-span-3">
+              <PasswordStrength password={password} darkMode={isDarkMode} />
             </div>
           )}
 
@@ -344,12 +366,16 @@ const Auth = () => {
 
           <button
             type="submit"
-            className="w-full bg-linear-to-r from-[#6055FF] to-[#4F5AD8] text-white py-2.5 rounded-xl hover:brightness-110 transition-all mt-4 shadow-[0_12px_25px_rgba(47,54,140,0.2)]"
+            disabled={isSubmitting}
+            className="w-full bg-linear-to-r from-[#6055FF] to-[#4F5AD8] text-white py-2.5 rounded-xl hover:brightness-110 transition-all mt-3 shadow-[0_12px_25px_rgba(47,54,140,0.2)] disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
           >
-            {isSignup ? "Create Account" : "Login"}
+            {isSubmitting && <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />}
+            {isSubmitting
+              ? (isSignup ? "Creating account..." : "Logging in...")
+              : (isSignup ? "Create Account" : "Login")}
           </button>
 
-          <p className={`text-center mt-3 ${isDarkMode ? "text-slate-300" : "text-gray-600"}`}>
+          <p className={`text-center mt-2 ${isDarkMode ? "text-slate-300" : "text-gray-600"}`}>
             {isSignup
               ? "Already have an account?"
               : "Don't have an account?"}

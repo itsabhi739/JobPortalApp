@@ -54,7 +54,37 @@ const RecentJobs = ({ userJobs, loading, updateJob,deleteJob }) => {
         </button>
       </div>
 
-      <div className="overflow-x-auto">
+      <div className="sm:hidden space-y-3">
+        {loading ? (
+          <div className="py-6"><Loader /></div>
+        ) : userJobs.length === 0 ? (
+          <p className="py-6 text-center text-sm text-gray-500">No jobs found for this recruiter.</p>
+        ) : userJobs.map((job) => (
+          <div key={job._id} className="rounded-2xl border border-gray-100 p-3 space-y-3">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="font-semibold text-sm wrap-break-words">{job.title}</h3>
+                <p className="text-xs text-gray-500 mt-1">{job.location}</p>
+              </div>
+              <select value={job.status || "Active"} onChange={(event) => updateJob({ status: event.target.value }, job._id)} className={`shrink-0 px-2.5 py-1 rounded-full text-xs border-0 ${statusColor[job.status] || statusColor.Active}`}>
+                <option value="Active">Active</option>
+                <option value="Paused">Paused</option>
+                <option value="Closed">Closed</option>
+              </select>
+            </div>
+            <div className="flex items-center justify-between text-xs text-gray-500">
+              <span>Posted {convertDate(job.createdAt)}</span>
+              <div className="flex gap-4 text-[#6055FF] text-sm">
+                <button type="button" aria-label={`View ${job.title}`} onClick={() => navigate(`/job/${job._id}`)}><FaEye /></button>
+                <button type="button" aria-label={`Edit ${job.title}`} onClick={() => navigate(`/update-job/${job._id}`)}><FaEdit /></button>
+                <button type="button" aria-label={`Delete ${job.title}`} onClick={() => handleDeleteClick(job._id)}><FaTrash /></button>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="hidden sm:block overflow-x-auto">
 
         <table className="w-full">
           

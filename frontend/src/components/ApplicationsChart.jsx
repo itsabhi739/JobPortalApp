@@ -51,7 +51,7 @@ const ApplicationsChart = ({ applications = [] }) => {
           </p>
         </div>
 
-        <select value={range} onChange={(event) => setRange(event.target.value)} className="border border-gray-200 rounded-xl px-3 py-2 outline-none focus:border-[#6055FF] text-sm">
+        <select value={range} onChange={(event) => setRange(event.target.value)} className="max-w-36 shrink-0 border border-gray-200 rounded-xl px-2 sm:px-3 py-2 outline-none focus:border-[#6055FF] text-sm">
           <option value="weeks">Last 7 Weeks</option>
           <option value="months">Last 6 Months</option>
         </select>
